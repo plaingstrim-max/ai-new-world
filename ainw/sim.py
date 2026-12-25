@@ -194,9 +194,13 @@ class Sim:
                     pass
             if a.last_thought:
                 a.remember(self.minute, f"Подумал{mind.g(a, '', 'а')}: «{a.last_thought}»", 2, kind="thought")
-            if opt["type"] == "talk":
-                opt["say"] = str(res.get("say") or "").strip()[:300] or "…"
             a.heard = None
+            if opt["type"] == "talk":
+                say = res.get("say")
+                text = say.strip() if isinstance(say, str) else ""
+                if text in ("", "…", "..."):
+                    return  # Без слов не начинаем разговор. На следующем шаге житель решит снова.
+                opt["say"] = text[:300]
             self.start(a, opt, phi)
 
     # ---------- начало поступка ----------
@@ -321,7 +325,7 @@ class Sim:
         t = act["type"]
         if t == "talk":
             o = self.agents[act["target"]]
-            text = act.get("say", "…")
+            text = act["say"]
             a.say_text, a.say_until = text, self.minute + 8
             for x, y in ((a, o), (o, a)):
                 x.lonely = max(0, x.lonely - 15)
